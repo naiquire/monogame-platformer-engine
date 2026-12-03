@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using Microsoft.Xna.Framework;
+using System.Linq;
 using Microsoft.Xna.Framework.Input;
 
 namespace MonoLibrary.Input;
@@ -19,23 +19,63 @@ public struct ActionBindings(List<Keys> keys, List<MouseButton> mouseButtons, Li
     }
 }
 
+public class InputBuffer
+{
+    public static byte Length { get; private set; }
+    public byte Index { get; private set; } = Length++;
+    public void DecrementIndex()
+    {
+        Index--;
+    }
+    public static void DecrementLength()
+    {
+        Length--;
+    }
+}
+
 public class InputController<TAction>() where TAction : Enum
 {
     private readonly Dictionary<TAction, ActionBindings> _keyBindings = [];
-
-    public void Update(GameTime gameTime)
-    {
-        Core.InputManager.Update(gameTime);
-    }
+    private readonly Dictionary<TAction, InputBuffer> _buffer = [];
 
     public void SetBinding(TAction action, ActionBindings binds)
     {
         _keyBindings[action] = binds;
     }
 
-    public void FromFile(string fileName)
+    public void DebufferInput(TAction action)
     {
-        
+        int index = _buffer[action].Index;
+        _buffer.Remove(action);
+
+        foreach (InputBuffer input in _buffer.Values)
+        {
+            if (input.Index > index)
+            {
+                input.DecrementIndex();
+            }
+        }
+
+        InputBuffer.DecrementLength();
+    }
+
+    public void Update(int playerIndex = 0)
+    {
+        foreach (TAction action in _keyBindings.Keys)
+        {
+            if (_buffer.ContainsKey(action) && IsActionReleased(action, playerIndex))
+            {
+                DebufferInput(action);
+            }
+        }
+
+        foreach (TAction action in _keyBindings.Keys)
+        {
+            if (WasActionJustPressed(action, playerIndex))
+            {
+                _buffer[action] = new();
+            }
+        }
     }
 
     private bool CheckBinding(TAction action, Func<Keys, bool> keys, Func<MouseButton, bool> mouseButtons, Func<Buttons, bool> buttons)
@@ -80,4 +120,8 @@ public class InputController<TAction>() where TAction : Enum
         return CheckBinding(action, Core.InputManager.Keyboard.WasKeyJustReleased, Core.InputManager.Mouse.WasButtonJustReleased, Core.InputManager.GamePads[playerIndex].WasButtonJustReleased);
     }
 
+    public bool IsActionBuffered(TAction action, int playerIndex = 0)
+    {
+        return _buffer.ContainsKey(action);
+    }
 }

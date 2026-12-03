@@ -32,7 +32,7 @@ public class CameraManager
     public float Zoom { get; private set; }
 
     /// <summary>
-    /// A rectangle which defines the coordinates that are currently within the camera's view.
+    /// A rectangle which defines the coordinates that are currently within the screen's view.
     /// </summary>
     public static Quadrilateral ScreenBounds { get; private set; }
 
@@ -60,10 +60,10 @@ public class CameraManager
     }
 
     /// <summary>
-    /// Updates the position of the camera to follow the given entity.
+    /// Updates the position of the camera to follow the given point.
     /// </summary>
-    /// <param name="focusPoint">The entity to position the camera on.</param>
-    public void Update(Polygon focusPoint)
+    /// <param name="position">The point to position the camera on.</param>
+    public void Update(Vector2 position)
     {
         switch (CameraMode)
         {
@@ -78,31 +78,37 @@ public class CameraManager
                 float upperBound = cutoffPoint * (Core.GetScreenDimensions().Y / Zoom);
                 float lowerBound = (1 - cutoffPoint) * (Core.GetScreenDimensions().Y / Zoom);
 
-                if (focusPoint.Position.X < Position.X + leftBound)
+                if (position.X < Position.X + leftBound)
                 {
-                    SetPosition(new(focusPoint.Position.X - leftBound, Position.Y));
+                    SetPosition(new(position.X - leftBound, Position.Y));
                 }
-                else if (focusPoint.Position.X > Position.X + rightBound)
+                else if (position.X > Position.X + rightBound)
                 {
-                    SetPosition(new(focusPoint.Position.X - rightBound, Position.Y));
+                    SetPosition(new(position.X - rightBound, Position.Y));
                 }
-                if (focusPoint.Position.Y < Position.Y + upperBound)
+                if (position.Y < Position.Y + upperBound)
                 {
-                    SetPosition(new(Position.X, focusPoint.Position.Y - upperBound));
+                    SetPosition(new(Position.X, position.Y - upperBound));
                 }
-                else if (focusPoint.Position.Y > Position.Y + lowerBound)
+                else if (position.Y > Position.Y + lowerBound)
                 {
-                    SetPosition(new(Position.X, focusPoint.Position.Y - lowerBound));
+                    SetPosition(new(Position.X, position.Y - lowerBound));
                 }
 
                 break;
             case CameraMode.Follow:
-                Position = focusPoint.Position - Core.GetScreenDimensions() * 0.5f / Zoom;
+                Position = position - Core.GetScreenDimensions() * 0.5f / Zoom;
                 break;
         }
         
-        ScreenBounds = new Quadrilateral(Position + Vector2.One * 10, Core.GetScreenDimensions() / Zoom - Vector2.One * 20);
+        ScreenBounds = new Quadrilateral(Position, Core.GetScreenDimensions() / Zoom);
     }
+
+    /// <summary>
+    /// Updates the position of the camera to follow the centre of the given polygon.
+    /// </summary>
+    /// <param name="focusPoint">The polygon to position the camera on.</param>
+    public void Update(Polygon focusPoint) => Update(focusPoint.Center);
 
     /// <summary>
     /// Calculates a vector to render sprites at the correct location.

@@ -1,9 +1,7 @@
 using System.Collections.Generic;
-using System.Linq;
 using MonoEngine.Levels.Objects;
 using MonoLibrary.Graphics.Tilemaps;
 using Microsoft.Xna.Framework;
-using MonoLibrary.Structures;
 using MonoLibrary.Colliders;
 
 namespace MonoEngine.Levels;
@@ -159,9 +157,7 @@ public class LevelManager(List<Collider> objs)
 
         return colliders;
     }
-
-
-
+    
     private class LevelData
     {
         public required List<ObjectData> Solids { get; init; }

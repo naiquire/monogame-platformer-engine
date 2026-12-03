@@ -1,4 +1,3 @@
-using System;
 using System.ComponentModel;
 using Microsoft.Xna.Framework;
 using MonoLibrary.Structures;
@@ -28,8 +27,6 @@ public struct HitboxManager<T>(Alignment alignment) where T : Polygon
         Hitbox = hitbox;
     }
 }
-
-
 
 public abstract class Collider(Vector2 position)
 {
